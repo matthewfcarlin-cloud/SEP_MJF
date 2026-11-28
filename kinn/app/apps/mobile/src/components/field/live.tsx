@@ -78,8 +78,9 @@ interface LiveHeaderProps {
 export function LiveHeader({ flexion, maxDeg, limitDeg, pct, threshold, bending }: LiveHeaderProps) {
   const tape = useTape()
   const connected = isConnected(tape.phase)
-  const tag = connected ? (tape.source === 'demo' ? copy.field.liveDemo : copy.field.liveFrom) : copy.tape.phase[tape.phase]
-  const dot: ColorToken = connected ? 'live' : tape.phase === 'reconnecting' ? 'caution' : 'warn'
+  const paired = tape.source !== null
+  const tag = !paired ? copy.tape.notPaired : connected ? (tape.source === 'demo' ? copy.field.liveDemo : copy.field.liveFrom) : copy.tape.phase[tape.phase]
+  const dot: ColorToken = !paired ? 'textMuted' : connected ? 'live' : tape.phase === 'reconnecting' ? 'caution' : 'warn'
   const degrees = flexion !== null
   return (
     <View style={{ paddingBottom: space.lg }}>
@@ -98,16 +99,18 @@ export function LiveHeader({ flexion, maxDeg, limitDeg, pct, threshold, bending 
         </Txt>
       </View>
       <Txt style={[{ fontFamily: fonts.semibold, fontSize: 29, lineHeight: 36, letterSpacing: -0.7, color: ON_PHOTO }, PHOTO_TEXT_SHADOW]}>
-        {degrees ? copy.field.flexionTitle : copy.field.activationTitle}
+        {degrees || !paired ? copy.field.flexionTitle : copy.field.activationTitle}
       </Txt>
       <View style={{ alignItems: 'center', marginTop: space.md, gap: space.md }}>
-        {degrees ? (
+        {!paired ? (
+          <LiveRing share={0} value="–" label={copy.tape.notPairedLabel} />
+        ) : degrees ? (
           <LiveRing share={flexion / maxDeg} {...(limitDeg !== null ? { tickAt: limitDeg / maxDeg } : {})} value={`${Math.round(flexion)}`} unit="°" label={copy.field.flexionLabel} />
         ) : (
           <LiveRing share={pct / 100} tickAt={threshold / 100} value={`${Math.round(pct)}`} unit="%" label={copy.field.activationLabel} />
         )}
         {/* The gauge is open at the bottom, so the chips sit up inside the gap as on the deck. */}
-        <View style={{ flexDirection: 'row', gap: space.sm, marginTop: -CHIP_LIFT }}>
+        <View style={{ flexDirection: 'row', gap: space.sm, marginTop: -CHIP_LIFT, minHeight: 26, opacity: paired ? 1 : 0 }}>
           <FieldChip label={bending ? copy.tape.contracting : copy.tape.relaxed} dot={bending ? 'live' : 'good'} />
           {degrees && limitDeg !== null ? <FieldChip label={copy.field.limit(limitDeg)} /> : null}
         </View>

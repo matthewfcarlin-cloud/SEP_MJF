@@ -72,7 +72,14 @@
       "expo-mail-composer",
       "expo-sharing",
       "@react-native-community/datetimepicker",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "react-native-ble-manager",
+        {
+          "bluetoothAlwaysPermission": "RECO uses Bluetooth to connect to your RECO tape and show your knee live.",
+          "neverForLocation": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

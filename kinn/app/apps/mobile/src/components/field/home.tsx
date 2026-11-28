@@ -44,7 +44,13 @@ function Greeting() {
         <Txt style={[{ fontSize: 14.5, lineHeight: 20, color: ON_PHOTO, opacity: 0.88 }, PHOTO_TEXT_SHADOW]}>{copy.field.dateWeek(`${weekday(today)} ${shortDate(today)}`, week)}</Txt>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 4 }}>
-        {tracking ? <FieldChip label={copy.field.tracking} dot="live" /> : null}
+        <Pressable accessibilityRole="button" accessibilityHint={copy.field.openLive} hitSlop={8} onPress={() => router.push('/tape')}>
+          {({ pressed }) => (
+            <View style={{ opacity: pressed ? 0.7 : 1 }}>
+              <FieldChip label={tracking ? copy.field.tracking : copy.field.pairTape} dot={tracking ? 'live' : 'textMuted'} />
+            </View>
+          )}
+        </Pressable>
         <Link href="/settings" asChild>
           <Pressable accessibilityRole="button" accessibilityLabel={copy.settings.title} hitSlop={10} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
             <SymbolView name="gearshape" size={16} tintColor={ON_PHOTO} />

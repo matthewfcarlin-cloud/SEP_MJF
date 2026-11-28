@@ -1,18 +1,20 @@
-// Native side of tape pairing. Phones get native Bluetooth later; until then the tape
-// screen offers the simulated tape only. The browser build swaps in ble.web.ts.
+// Native side of tape pairing: CoreBluetooth on iPhone, the Android Bluetooth stack on Android,
+// through react-native-ble-manager. The browser build swaps in ble.web.ts (Web Bluetooth).
 import type { DeviceTransport } from '@reco/core'
 
-import { copy } from '@/copy'
+import { NativeBleTransport } from './native-ble'
 
 export interface BluetoothSupport {
   readonly ok: boolean
   readonly reason?: string
 }
 
+/** Phones always offer pairing; Bluetooth being off or refused is reported when pairing starts. */
 export function bluetoothSupport(): BluetoothSupport {
-  return { ok: false, reason: copy.tape.nativeSoon }
+  return { ok: true }
 }
 
-export async function requestBleTransport(): Promise<DeviceTransport> {
-  throw new Error(copy.tape.nativeSoon)
+/** Finds the nearest RECO tape and returns a transport for it. Call from a tap. */
+export function requestBleTransport(): Promise<DeviceTransport> {
+  return NativeBleTransport.request()
 }

@@ -16,8 +16,6 @@ import { LiveHeader, LiveTiles } from '@/components/field/live'
 import { FieldCard } from '@/components/field/parts'
 import { LiveTrace } from '@/components/tape/live-gauge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Screen } from '@/components/ui/screen'
 import { SectionLabel } from '@/components/ui/section-label'
 import { Txt } from '@/components/ui/txt'
 import { isConnected, useTape } from '@/tape/use-tape'
@@ -87,6 +85,40 @@ function Stat({ label, value, foot }: { readonly label: string; readonly value: 
   )
 }
 
+/** The one thing to do before there is a live graph: pair the tape. Scanning takes a few seconds. */
+function PairCard() {
+  const tape = useTape()
+  const t = copy.tape
+  const [pairing, setPairing] = useState(false)
+  const pair = async () => {
+    if (pairing) return
+    setPairing(true)
+    tape.clearError()
+    try {
+      await tape.connectTape()
+    } finally {
+      setPairing(false)
+    }
+  }
+  return (
+    <FieldCard style={{ padding: space.md, gap: space.sm }}>
+      <SectionLabel>{t.pairTitle}</SectionLabel>
+      <Txt color="textSecondary">{t.pairBody}</Txt>
+      <Button label={pairing ? t.pairing : t.connect} disabled={!tape.support.ok || pairing} onPress={() => void pair()} />
+      {!tape.support.ok ? (
+        <Txt kind="small" color="textMuted">
+          {tape.support.reason}
+        </Txt>
+      ) : null}
+      {tape.error ? (
+        <Txt kind="small" color="warn">
+          {tape.error}
+        </Txt>
+      ) : null}
+    </FieldCard>
+  )
+}
+
 export default function TapeScreen() {
   const colors = useColors()
   const tape = useTape()
@@ -96,32 +128,17 @@ export default function TapeScreen() {
 
   if (!tape.source) {
     return (
-      <Screen variant="fullscreen" back={copy.settingsFlow.back} title={t.title} subtitle={t.subtitle}>
-        <Card>
-          <SectionLabel>{t.pairTitle}</SectionLabel>
-          <Txt color="textSecondary">{t.pairBody}</Txt>
-          <Button label={t.connect} disabled={!tape.support.ok} onPress={() => void tape.connectTape()} />
-          {!tape.support.ok ? (
-            <Txt kind="small" color="textMuted">
-              {tape.support.reason}
-            </Txt>
-          ) : null}
-        </Card>
-        <Card index={1}>
+      <FieldScreen inTabs={false} photoHeight={LIVE_PHOTO} header={<LiveHeader flexion={null} maxDeg={GAUGE_MAX_DEG} limitDeg={null} pct={0} threshold={DEFAULT_THRESHOLD_PCT} bending={false} />}>
+        <PairCard />
+        <FieldCard style={{ padding: space.md, gap: space.sm }}>
           <SectionLabel>{t.demoTitle}</SectionLabel>
           <Txt color="textSecondary">{t.demoBody}</Txt>
           <Button label={t.demo} variant="secondary" onPress={() => void tape.startDemo()} />
-        </Card>
-        {tape.error ? (
-          <Txt kind="small" color="warn">
-            {tape.error}
-          </Txt>
-        ) : null}
+        </FieldCard>
         <Txt kind="small" color="textMuted" style={{ textAlign: 'center' }}>
           {t.footnote}
         </Txt>
-        <Button label={copy.done} variant="ghost" onPress={() => router.back()} />
-      </Screen>
+      </FieldScreen>
     )
   }
 
