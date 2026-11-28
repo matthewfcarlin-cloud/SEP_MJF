@@ -1,5 +1,4 @@
-import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist'
-import { GeistMono_400Regular, GeistMono_500Medium } from '@expo-google-fonts/geist-mono'
+import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold } from '@expo-google-fonts/manrope'
 import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif'
 import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
@@ -39,7 +38,7 @@ const SHEET = { presentation: 'formSheet', sheetGrabberVisible: true, sheetAllow
 
 export default function RootLayout() {
   const scheme = useColorScheme()
-  const [fontsLoaded, fontError] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_400Regular, GeistMono_500Medium, InstrumentSerif_400Regular })
+  const [fontsLoaded, fontError] = useFonts({ Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, InstrumentSerif_400Regular })
   useNotificationTaps()
   const fontsSettled = fontsLoaded || fontError !== null
   useEffect(() => {
@@ -67,7 +66,7 @@ export default function RootLayout() {
             <Stack.Screen name="add-day" options={{ presentation: 'modal' }} />
             <Stack.Screen name="guidance" options={{ presentation: 'modal' }} />
             <Stack.Screen name="red-flags" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="tape" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="tape" options={{ presentation: 'fullScreenModal' }} />
             <Stack.Screen name="path" />
             <Stack.Screen name="share" />
             <Stack.Screen name="self-test" options={{ presentation: 'modal' }} />

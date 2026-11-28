@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native'
 import { Txt } from './txt'
 import { tapFeedback } from '@/haptics'
 import { radius, space } from '@/theme/tokens'
+import type { ColorToken } from '@/theme/tokens'
 import { useColors } from '@/theme/use-tokens'
 
 interface CheckCircleProps {
@@ -11,13 +12,15 @@ interface CheckCircleProps {
   readonly size?: number
   readonly onPress?: () => void
   readonly label?: string
+  /** Fill when done; the Field plan uses the good green, as on the deck. */
+  readonly doneColor?: ColorToken
 }
 
 /** The round mark for plan items and milestones. Not done is only an empty circle, never a warning. */
-export function CheckCircle({ done, size = 24, onPress, label }: CheckCircleProps) {
+export function CheckCircle({ done, size = 24, onPress, label, doneColor = 'accent' }: CheckCircleProps) {
   const colors = useColors()
   const mark = (
-    <View style={{ width: size, height: size, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? colors.accent : 'transparent', borderWidth: done ? 0 : 1.5, borderColor: colors.textMuted }}>
+    <View style={{ width: size, height: size, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? colors[doneColor] : 'transparent', borderWidth: done ? 0 : 1.5, borderColor: colors.textMuted }}>
       {done ? <SymbolView name="checkmark" size={size * 0.45} tintColor={colors.onAccent} /> : null}
     </View>
   )

@@ -1,24 +1,25 @@
 import { router } from 'expo-router'
 import { Platform, Pressable } from 'react-native'
 
+import { FieldScreen } from '@/components/field/field-screen'
+import { AdviceCard, HomeHeader, HomeTiles, PlanRow } from '@/components/field/home'
 import { TapeLiveCard } from '@/components/tape/live-card'
-import { Contributors } from '@/components/today/contributors'
-import { TodayHeader } from '@/components/today/header'
-import { TodayHero } from '@/components/today/hero'
-import { REVEAL_CARDS_LEAD_MS, useMorningReveal } from '@/components/today/morning-reveal'
+import { useMorningReveal } from '@/components/today/morning-reveal'
 import { BackupCard, BendAlertCard, QuietCard } from '@/components/today/notices'
 import { RedFlagCard } from '@/components/today/red-flag'
 import { WarningCard } from '@/components/today/warning-card'
-import { WeekStrip } from '@/components/today/week-strip'
-import { CardLeadContext } from '@/components/ui/card'
-import { Screen } from '@/components/ui/screen'
+import { Button } from '@/components/ui/button'
 import { Txt } from '@/components/ui/txt'
 import { copy } from '@/copy'
-import { Button } from '@/components/ui/button'
 import { successFeedback, tapFeedback } from '@/haptics'
 import { useStore } from '@/store/provider'
 import { radius, space } from '@/theme/tokens'
 import { useColors } from '@/theme/use-tokens'
+
+/** Photo height under the status bar: the greeting, the ring and its chips, fading out behind the tiles. */
+const HOME_PHOTO = 400
+/** On a red-flag day there is no ring, so the photo stops short. */
+const RED_FLAG_PHOTO = 200
 
 /** One tap saves the time first; the detail sheet that follows is all optional. */
 function PainButton() {
@@ -42,6 +43,14 @@ function PainButton() {
   )
 }
 
+/** The one next step, if there is one: check in first, then last night's pain. */
+function NextStep() {
+  const { view } = useStore()
+  if (!view.checkInDone) return <Button label={copy.simple.checkIn} onPress={() => router.push('/checkin')} />
+  if (view.pendingSettle[0]) return <Button label={copy.simple.settle} variant="secondary" onPress={() => router.push('/settle')} />
+  return null
+}
+
 /**
  * Before there is a score, Today is mostly empty. One quiet button shows the whole app filled in
  * with the sample athlete; the banner on every tab brings the person straight back to their own data.
@@ -63,8 +72,8 @@ function SampleButton() {
 }
 
 /**
- * Today, like a sleep or strain app: the score, the word, one next step, then a few rows.
- * Anything else (a warning, a quiet week, a backup nudge) only shows when it applies.
+ * Today in the Field look from the pitch deck: the graded photo with the white score ring, three
+ * tiles, RECO's read in the olive card and today's plan. Notices only show when they apply.
  */
 export default function TodayScreen() {
   const { view, today } = useStore()
@@ -72,29 +81,25 @@ export default function TodayScreen() {
   const revealing = useMorningReveal(today, !view.firstDay && !view.redFlag)
   if (view.redFlag) {
     return (
-      <Screen>
-        <TodayHeader />
-        <WeekStrip />
+      <FieldScreen photoHeight={RED_FLAG_PHOTO} header={<HomeHeader reveal={false} showRing={false} />}>
         <RedFlagCard log={view.redFlag} />
         <PainButton />
-      </Screen>
+      </FieldScreen>
     )
   }
   return (
-    <Screen>
-      <TodayHeader />
-      <WeekStrip />
+    <FieldScreen photoHeight={HOME_PHOTO} header={<HomeHeader reveal={revealing} showRing />}>
       <QuietCard />
-      <TodayHero reveal={revealing} />
-      <CardLeadContext value={revealing ? REVEAL_CARDS_LEAD_MS : 0}>
-        <WarningCard index={1} />
-        <BendAlertCard />
-        {Platform.OS === 'web' ? <TapeLiveCard index={1} /> : null}
-        {view.firstDay ? null : <Contributors index={2} />}
-        <PainButton />
-        <SampleButton />
-        <BackupCard />
-      </CardLeadContext>
-    </Screen>
+      <HomeTiles />
+      <AdviceCard />
+      <NextStep />
+      <PlanRow />
+      <WarningCard index={1} />
+      <BendAlertCard />
+      {Platform.OS === 'web' ? <TapeLiveCard index={1} /> : null}
+      <PainButton />
+      <SampleButton />
+      <BackupCard />
+    </FieldScreen>
   )
 }

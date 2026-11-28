@@ -50,13 +50,16 @@ export const palette = {
 export type Scheme = keyof typeof palette
 export type ColorToken = keyof typeof palette.dark
 
-/** The three brand faces, loaded in the root layout. A custom face picks its weight by family name, not fontWeight. */
+/**
+ * Manrope everywhere, as on the pitch deck's Field screens; labels that were Geist Mono are Manrope
+ * Medium. Loaded in the root layout. A custom face picks its weight by family name, not fontWeight.
+ */
 export const fonts = {
-  regular: 'Geist_400Regular',
-  medium: 'Geist_500Medium',
-  semibold: 'Geist_600SemiBold',
-  mono: 'GeistMono_400Regular',
-  monoMedium: 'GeistMono_500Medium',
+  regular: 'Manrope_400Regular',
+  medium: 'Manrope_500Medium',
+  semibold: 'Manrope_600SemiBold',
+  mono: 'Manrope_500Medium',
+  monoMedium: 'Manrope_500Medium',
   serif: 'InstrumentSerif_400Regular',
 } as const
 
@@ -76,5 +79,6 @@ export const type = {
 
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const
 export const radius = { sm: 10, md: 16, lg: 24, pill: 999 } as const
-export const bottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0
+/** Room under scrolling content for the floating pill tab bar (its height plus its gap above the home bar). */
+export const bottomTabInset = Platform.select({ ios: 76, android: 88, default: 88 })
 export const maxContentWidth = 560

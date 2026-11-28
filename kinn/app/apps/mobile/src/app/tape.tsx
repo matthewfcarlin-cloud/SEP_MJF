@@ -11,20 +11,27 @@ import { tapeBendCopy } from '@/copy-path'
 import { Field } from '@/components/ui/field'
 import { useStore } from '@/store/provider'
 import { useLiveBend } from '@/tape/bend-watch'
-import { LiveGauge, LiveTrace } from '@/components/tape/live-gauge'
+import { FieldScreen } from '@/components/field/field-screen'
+import { LiveHeader, LiveTiles } from '@/components/field/live'
+import { FieldCard } from '@/components/field/parts'
+import { LiveTrace } from '@/components/tape/live-gauge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Screen } from '@/components/ui/screen'
 import { SectionLabel } from '@/components/ui/section-label'
 import { Txt } from '@/components/ui/txt'
 import { isConnected, useTape } from '@/tape/use-tape'
-import { radius, space } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { useColors } from '@/theme/use-tokens'
 
 const WINDOW_MS = 10_000
 const DEFAULT_THRESHOLD_PCT = 30
 const MIN_MAX_DEG = 30
 const MAX_MAX_DEG = 150
+/** The gauge runs from straight to a full knee flexion. */
+const GAUGE_MAX_DEG = 140
+const LIVE_PHOTO = 440
+const TRACE_HEIGHT = 72
 
 /** What the max calibration means in degrees. With it, every reading becomes a bend and the limit can be watched. */
 function BendSetup() {
@@ -39,7 +46,7 @@ function BendSetup() {
     if (ok) setBendMaxDeg(n)
   }
   return (
-    <Card index={4}>
+    <FieldCard style={{ padding: space.md, gap: space.sm }}>
       <SectionLabel>{tapeBendCopy.title}</SectionLabel>
       <Txt color="textSecondary">{tapeBendCopy.body}</Txt>
       <Field label={tapeBendCopy.field} value={text} onChangeText={setText} keyboardType="number-pad" maxLength={3} placeholder="80" />
@@ -60,20 +67,7 @@ function BendSetup() {
       <Txt kind="small" color={invalid ? 'warn' : 'textMuted'}>
         {invalid ? tapeBendCopy.invalid : saved !== undefined ? tapeBendCopy.saved(saved) : ''}
       </Txt>
-    </Card>
-  )
-}
-
-function BendStat() {
-  const { view } = useStore()
-  const bend = useLiveBend()
-  const limit = view.path?.limits.flexionMaxDeg ?? null
-  return (
-    <Stat
-      label={tapeBendCopy.label}
-      value={bend === null ? '—' : tapeBendCopy.now(bend)}
-      foot={bend === null ? tapeBendCopy.notSet : limit !== null ? tapeBendCopy.limitFoot(limit) : tapeBendCopy.noLimitFoot}
-    />
+    </FieldCard>
   )
 }
 
@@ -96,11 +90,13 @@ function Stat({ label, value, foot }: { readonly label: string; readonly value: 
 export default function TapeScreen() {
   const colors = useColors()
   const tape = useTape()
+  const { view } = useStore()
+  const bend = useLiveBend()
   const t = copy.tape
 
   if (!tape.source) {
     return (
-      <Screen variant="modal" title={t.title} subtitle={t.subtitle}>
+      <Screen variant="fullscreen" back={copy.settingsFlow.back} title={t.title} subtitle={t.subtitle}>
         <Card>
           <SectionLabel>{t.pairTitle}</SectionLabel>
           <Txt color="textSecondary">{t.pairBody}</Txt>
@@ -136,63 +132,41 @@ export default function TapeScreen() {
   const peak = tape.buffer.reduce((m, s) => Math.max(m, s.v), 0)
   const lastRep = tape.reps[tape.reps.length - 1]
   const calib = tape.lastCalibration
+  const limitDeg = view.path?.limits.flexionMaxDeg ?? null
 
   return (
-    <Screen variant="modal" title={t.title} subtitle={tape.name ?? undefined}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: connected ? colors.good : tape.phase === 'reconnecting' ? colors.caution : colors.warn }} />
-        <Txt kind="small" color="textSecondary">
-          {t.phase[tape.phase]}
-          {tape.source === 'demo' ? ` · ${t.demoTag}` : ''}
-        </Txt>
-      </View>
-
+    <FieldScreen
+      inTabs={false}
+      photoHeight={LIVE_PHOTO}
+      header={<LiveHeader flexion={bend} maxDeg={GAUGE_MAX_DEG} limitDeg={limitDeg} pct={pct} threshold={threshold} bending={contracting} />}>
       {tape.latest && !tape.latest.sensorOk ? (
-        <Card raised style={{ borderColor: colors.warn }}>
+        <FieldCard style={{ padding: space.md, borderWidth: 1, borderColor: colors.warn }}>
           <Txt color="warn">{t.noContact}</Txt>
-        </Card>
+        </FieldCard>
       ) : null}
 
-      <Card raised style={{ alignItems: 'center', gap: space.md }}>
-        <LiveGauge pct={pct} threshold={threshold} contracting={contracting} label={t.activation} />
-        <View
-          style={{
-            paddingVertical: 6,
-            paddingHorizontal: 14,
-            borderRadius: radius.pill,
-            backgroundColor: contracting ? `${colors.good}38` : colors.surface,
-            borderWidth: 1,
-            borderColor: contracting ? colors.good : colors.border,
-          }}>
-          <Txt kind="small" color={contracting ? 'text' : 'textSecondary'}>
-            {contracting ? t.contracting : t.relaxed}
-          </Txt>
-        </View>
-        <Txt kind="small" color="textMuted">
-          {tape.holdMs !== null ? t.holding((tape.holdMs / 1000).toFixed(1)) : lastRep ? t.lastHold((lastRep.holdMs / 1000).toFixed(1), Math.round(lastRep.peakPermille / 10)) : t.squeezeHint}
-        </Txt>
-      </Card>
+      <LiveTiles />
 
-      <Card index={1}>
+      <FieldCard style={{ paddingVertical: 14, paddingHorizontal: space.md, gap: space.sm }}>
         <SectionLabel>{t.traceTitle}</SectionLabel>
-        <LiveTrace buffer={tape.buffer} threshold={threshold} windowMs={WINDOW_MS} />
+        <LiveTrace buffer={tape.buffer} threshold={threshold} windowMs={WINDOW_MS} height={TRACE_HEIGHT} />
         <Txt kind="small" color="textMuted">
-          {t.traceHint(threshold)}
+          {tape.holdMs !== null ? t.holding((tape.holdMs / 1000).toFixed(1)) : lastRep ? t.lastHold((lastRep.holdMs / 1000).toFixed(1), Math.round(lastRep.peakPermille / 10)) : t.traceHint(threshold)}
         </Txt>
-      </Card>
+      </FieldCard>
 
-      <Card index={2}>
+      <FieldCard style={{ padding: space.md, gap: space.sm }}>
+        <SectionLabel>{copy.field.signalTitle}</SectionLabel>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-          <BendStat />
+          {bend !== null ? <Stat label={t.activation} value={`${Math.round(pct)}%`} /> : null}
           <Stat label={t.repsHere} value={String(tape.reps.length)} foot={t.repsHereFoot} />
-          <Stat label={t.repsToday} value={tape.status ? String(tape.status.repsToday) : '—'} foot={t.repsTodayFoot} />
           <Stat label={t.peak} value={`${Math.round(peak)}%`} />
           <Stat label={t.signal} value={tape.latest ? String(tape.latest.raw) : '—'} foot={t.signalFoot} />
         </View>
         <Button label={t.resetReps} variant="ghost" onPress={tape.resetReps} />
-      </Card>
+      </FieldCard>
 
-      <Card index={3}>
+      <FieldCard style={{ padding: space.md, gap: space.sm }}>
         <SectionLabel>{t.calibrateTitle}</SectionLabel>
         <Txt color="textSecondary">{t.calibrateBody}</Txt>
         <Txt kind="small" color="textMuted">
@@ -207,7 +181,7 @@ export default function TapeScreen() {
             {calib.result === 0 ? t.calibrationOk : t.calibrationFailed(RESULT_NAME[calib.result] ?? String(calib.result))}
           </Txt>
         ) : null}
-      </Card>
+      </FieldCard>
 
       <BendSetup />
 
@@ -224,6 +198,6 @@ export default function TapeScreen() {
         {t.footnote}
       </Txt>
       <Button label={copy.done} variant="ghost" onPress={() => router.back()} />
-    </Screen>
+    </FieldScreen>
   )
 }

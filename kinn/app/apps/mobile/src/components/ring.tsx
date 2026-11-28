@@ -24,6 +24,9 @@ export interface RingProps {
   readonly onLanded?: () => void
   /** The faint full circle under the arc. Off for the wordmark O, which is only the arc. */
   readonly showTrack?: boolean
+  /** A literal colour instead of a token, for the white ring on the Field photo header. */
+  readonly tint?: string
+  readonly trackTint?: string
 }
 
 function clampPercent(value: number): number {
@@ -34,7 +37,7 @@ function clampPercent(value: number): number {
  * The one RECO shape: the O in the wordmark, the coin, the morning score and the live gauge.
  * A faint full track with an arc on top. The arc runs on the UI thread.
  */
-export function Ring({ value, color, size, stroke, sweep = false, delayMs = 0, onLanded, showTrack = true }: RingProps) {
+export function Ring({ value, color, size, stroke, sweep = false, delayMs = 0, onLanded, showTrack = true, tint, trackTint }: RingProps) {
   const colors = useColors()
   const reduceMotion = useReducedMotion()
   const target = clampPercent(value)
@@ -69,12 +72,12 @@ export function Ring({ value, color, size, stroke, sweep = false, delayMs = 0, o
 
   return (
     <Svg width={size} height={size}>
-      {showTrack ? <Circle cx={cx} cy={cx} r={r} stroke={colors.track} strokeWidth={stroke} fill="none" /> : null}
+      {showTrack ? <Circle cx={cx} cy={cx} r={r} stroke={trackTint ?? colors.track} strokeWidth={stroke} fill="none" /> : null}
       <AnimatedCircle
         cx={cx}
         cy={cx}
         r={r}
-        stroke={colors[color]}
+        stroke={tint ?? colors[color]}
         strokeWidth={stroke}
         strokeLinecap="round"
         fill="none"
