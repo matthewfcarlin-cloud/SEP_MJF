@@ -42,6 +42,8 @@ export interface Store {
   readonly today: string
   readonly view: TodayView
   readonly ready: boolean
+  /** Pull to refresh: pick up a new day and send or fetch anything waiting on the server. */
+  readonly refresh: () => Promise<void>
   readonly setMode: (mode: DataMode) => void
   readonly completeOnboarding: (input: CompleteOnboarding) => void
   readonly updateProfile: (patch: Partial<Profile>) => void
@@ -135,7 +137,7 @@ export async function deleteServerCopy(): Promise<boolean> {
 }
 
 /** The day key follows the clock: the app can stay open overnight, and a new day must read as one. */
-function useToday(): string {
+function useToday(): readonly [string, () => void] {
   const [today, setToday] = useState(() => dayKey(Date.now()))
   useEffect(() => {
     const sub = NativeAppState.addEventListener('change', (next) => {
@@ -143,11 +145,11 @@ function useToday(): string {
     })
     return () => sub.remove()
   }, [])
-  return today
+  return [today, () => setToday(dayKey(Date.now()))]
 }
 
 export function StoreProvider({ children }: { readonly children: ReactNode }) {
-  const today = useToday()
+  const [today, recheckToday] = useToday()
   const [root, dispatch] = useReducer(rootReducer, undefined, () => initialRoot(dayKey(Date.now()), DEFAULT_MODE))
   const [ready, setReady] = useState(false)
   const hydrated = useRef(false)
@@ -195,7 +197,7 @@ export function StoreProvider({ children }: { readonly children: ReactNode }) {
     if (ready) void syncNotifications(root.real.onboarded ? notifications : 'off', nextVisit)
   }, [ready, root.real.onboarded, notifications, nextVisit])
 
-  useSyncLoop({
+  const syncNow = useSyncLoop({
     enabled: ready && root.real.onboarded,
     sync: root.real.sync,
     data: root.real.data,
@@ -223,6 +225,10 @@ export function StoreProvider({ children }: { readonly children: ReactNode }) {
       today,
       view,
       ready,
+      refresh: async () => {
+        recheckToday()
+        await syncNow()
+      },
       setMode: (mode) => dispatch({ type: 'setMode', mode }),
       completeOnboarding: (input) => dispatch({ type: 'completeOnboarding', ...input }),
       updateProfile: (patch) => dispatch({ type: 'updateProfile', patch }),
@@ -269,7 +275,7 @@ export function StoreProvider({ children }: { readonly children: ReactNode }) {
       setSync: (sync) => dispatch({ type: 'setSync', sync }),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- realFiles is rebuilt from root.real, already listed
-    [root.mode, root.real, state, today, view, ready, pressPain],
+    [root.mode, root.real, state, today, view, ready, pressPain, syncNow, recheckToday],
   )
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>

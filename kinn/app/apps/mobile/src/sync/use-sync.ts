@@ -24,7 +24,8 @@ interface SyncLoopInput {
   readonly onSignedOut: () => void
 }
 
-export function useSyncLoop({ enabled, sync, data, onRevision, onPlan, onSignedOut }: SyncLoopInput): void {
+/** Runs the sync loop and hands back one pass on demand, for pull to refresh. A no-op when signed out. */
+export function useSyncLoop({ enabled, sync, data, onRevision, onPlan, onSignedOut }: SyncLoopInput): () => Promise<void> {
   // The latest values, for a pass that starts after a delay. Updated in an effect, read only in callbacks.
   const latest = useRef({ sync, data, onRevision, onPlan, onSignedOut })
   useEffect(() => {
@@ -98,4 +99,8 @@ export function useSyncLoop({ enabled, sync, data, onRevision, onPlan, onSignedO
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pass reads the latest values from the ref
   }, [signedIn, accountId])
+
+  return async () => {
+    if (signedIn) await pass()
+  }
 }

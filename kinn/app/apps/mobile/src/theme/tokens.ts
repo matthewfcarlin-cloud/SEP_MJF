@@ -80,5 +80,5 @@ export const type = {
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const
 export const radius = { sm: 10, md: 16, lg: 24, pill: 999 } as const
 /** Room under scrolling content for the floating pill tab bar (its height plus its gap above the home bar). */
-export const bottomTabInset = Platform.select({ ios: 76, android: 88, default: 88 })
+export const bottomTabInset = Platform.select({ ios: 64, android: 72, default: 72 })
 export const maxContentWidth = 560

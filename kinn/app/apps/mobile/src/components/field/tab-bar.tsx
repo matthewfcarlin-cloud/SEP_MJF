@@ -1,11 +1,9 @@
-import type { BottomTabBarProps } from 'expo-router/tabs'
+import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs'
 import { Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg'
 
-import { Txt } from '@/components/ui/txt'
 import { tapFeedback } from '@/haptics'
-import { fonts } from '@/theme/tokens'
 import { useColors } from '@/theme/use-tokens'
 
 type IconProps = { readonly color: string }
@@ -74,23 +72,26 @@ export const TAB_ICONS: Readonly<Record<string, (p: IconProps) => React.JSX.Elem
 }
 
 const BAR_PAD = 6
-const ITEM_H = 48
+const ITEM = 46
 /** Gap between the pill and the home bar. */
 const BAR_GAP = 8
 const BAR_BG = 'rgba(251,250,247,0.96)'
 
+type TabBarProps = Pick<MaterialTopTabBarProps, 'state' | 'descriptors' | 'emitter' | 'navigateToTab'>
+
 /**
- * The deck's floating pill: icons only, the active tab grows into an olive capsule with its name.
- * It floats over the page, so tab screens pad their bottom by bottomTabInset.
+ * The floating pill. Every tab is the same round button, so nothing jumps when you change tab:
+ * the current one only gets a soft fill and dark ink. It floats over the page, so tab screens
+ * pad their bottom by bottomTabInset.
  */
-export function FieldTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
+export function FieldTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets()
   const colors = useColors()
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom - 6, 0) + BAR_GAP, alignItems: 'center' }}>
       <View
         accessibilityRole="tablist"
-        style={{ flexDirection: 'row', gap: 4, padding: BAR_PAD, borderRadius: ITEM_H, backgroundColor: BAR_BG, boxShadow: '0 14px 34px -14px rgba(30,30,20,0.4), 0 0 0 1px rgba(0,0,0,0.04)' }}>
+        style={{ flexDirection: 'row', gap: 6, padding: BAR_PAD, borderRadius: ITEM, backgroundColor: BAR_BG, boxShadow: '0 14px 34px -14px rgba(30,30,20,0.4), 0 0 0 1px rgba(0,0,0,0.04)' }}>
         {state.routes.map((route, i) => {
           const Icon = TAB_ICONS[route.name]
           if (!Icon) return null
@@ -102,7 +103,6 @@ export function FieldTabBar({ state, descriptors, emitter, navigateToTab }: Bott
             tapFeedback()
             navigateToTab(route.key)
           }
-          const ink = focused ? colors.onAccent : colors.textSecondary
           return (
             <Pressable
               key={route.key}
@@ -111,19 +111,15 @@ export function FieldTabBar({ state, descriptors, emitter, navigateToTab }: Bott
               accessibilityState={{ selected: focused }}
               onPress={onPress}
               style={({ pressed }) => ({
-                height: ITEM_H,
-                minWidth: ITEM_H,
-                borderRadius: ITEM_H / 2,
-                flexDirection: 'row',
+                width: ITEM,
+                height: ITEM,
+                borderRadius: ITEM / 2,
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 7,
-                paddingHorizontal: focused ? 16 : 12,
-                backgroundColor: focused ? colors.accent : 'transparent',
+                backgroundColor: focused ? colors.surfaceRaised : 'transparent',
                 opacity: pressed && !focused ? 0.6 : 1,
               })}>
-              <Icon color={ink} />
-              {focused ? <Txt style={{ fontFamily: fonts.medium, fontSize: 14.5, lineHeight: 20, color: ink }}>{label}</Txt> : null}
+              <Icon color={focused ? colors.text : colors.textMuted} />
             </Pressable>
           )
         })}

@@ -5,7 +5,8 @@ import { Txt } from './txt'
 import { radius, space } from '@/theme/tokens'
 import { useColors } from '@/theme/use-tokens'
 
-type Variant = 'primary' | 'secondary' | 'ghost'
+/** ink: the primary weight in the page's own ink, for Home, where the olive card already carries the colour. */
+type Variant = 'primary' | 'ink' | 'secondary' | 'ghost'
 
 interface ButtonProps extends Omit<PressableProps, 'style'> {
   readonly label: string
@@ -17,8 +18,8 @@ interface ButtonProps extends Omit<PressableProps, 'style'> {
 
 export function Button({ label, variant = 'primary', disabled, style, labelColor, ...rest }: ButtonProps) {
   const colors = useColors()
-  const bg = variant === 'primary' ? colors.accent : variant === 'secondary' ? colors.surfaceRaised : 'transparent'
-  const fg = variant === 'primary' ? 'onAccent' : variant === 'secondary' ? 'text' : 'textSecondary'
+  const bg = variant === 'primary' ? colors.accent : variant === 'ink' ? colors.text : variant === 'secondary' ? colors.surfaceRaised : 'transparent'
+  const fg = variant === 'primary' ? 'onAccent' : variant === 'ink' ? 'bg' : variant === 'secondary' ? 'text' : 'textSecondary'
   return (
     <Pressable
       accessibilityRole="button"

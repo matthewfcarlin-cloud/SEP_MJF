@@ -48,7 +48,8 @@ export function Screen({ eyebrow, title, subtitle, children, variant = 'tab', ri
         contentContainerStyle={{
           // Full-screen modals get the device inset directly; SafeAreaView can measure 0 while the modal is still presenting.
           paddingTop: variant === 'modal' ? space.lg : variant === 'fullscreen' ? insets.top + space.md : space.md,
-          paddingBottom: insets.bottom + (variant === 'tab' ? bottomTabInset + space.xl : space.xl),
+          // Just clear of the tab bar or the home bar, so a page does not scroll on into empty space.
+          paddingBottom: insets.bottom + (variant === 'tab' ? bottomTabInset : 0) + space.md,
           paddingHorizontal: space.md,
           alignItems: 'center',
         }}

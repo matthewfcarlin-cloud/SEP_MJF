@@ -46,7 +46,7 @@ function PainButton() {
 /** The one next step, if there is one: check in first, then last night's pain. */
 function NextStep() {
   const { view } = useStore()
-  if (!view.checkInDone) return <Button label={copy.simple.checkIn} onPress={() => router.push('/checkin')} />
+  if (!view.checkInDone) return <Button label={copy.simple.checkIn} variant="ink" onPress={() => router.push('/checkin')} />
   if (view.pendingSettle[0]) return <Button label={copy.simple.settle} variant="secondary" onPress={() => router.push('/settle')} />
   return null
 }
@@ -76,19 +76,19 @@ function SampleButton() {
  * tiles, RECO's read in the olive card and today's plan. Notices only show when they apply.
  */
 export default function TodayScreen() {
-  const { view, today } = useStore()
+  const { view, today, refresh } = useStore()
   // Only a scored day has a reveal; on day 1 and red-flag days things come in as usual.
   const revealing = useMorningReveal(today, !view.firstDay && !view.redFlag)
   if (view.redFlag) {
     return (
-      <FieldScreen photoHeight={RED_FLAG_PHOTO} header={<HomeHeader reveal={false} showRing={false} />}>
+      <FieldScreen photoHeight={RED_FLAG_PHOTO} onRefresh={refresh} header={<HomeHeader reveal={false} showRing={false} />}>
         <RedFlagCard log={view.redFlag} />
         <PainButton />
       </FieldScreen>
     )
   }
   return (
-    <FieldScreen photoHeight={HOME_PHOTO} header={<HomeHeader reveal={revealing} showRing />}>
+    <FieldScreen photoHeight={HOME_PHOTO} onRefresh={refresh} header={<HomeHeader reveal={revealing} showRing />}>
       <QuietCard />
       <HomeTiles />
       <AdviceCard />
