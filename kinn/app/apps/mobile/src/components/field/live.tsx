@@ -9,6 +9,7 @@ import { FIELD_GAP } from '@/components/field/field-screen'
 import { Txt } from '@/components/ui/txt'
 import { copy } from '@/copy'
 import { useStore } from '@/store/provider'
+import type { DisplayReading, ReadingKind } from '@/tape/use-display-reading'
 import { isConnected, useTape } from '@/tape/use-tape'
 import type { ColorToken } from '@/theme/tokens'
 import { fonts, space } from '@/theme/tokens'
@@ -63,25 +64,26 @@ function LiveRing({ share, tickAt, value, unit, label }: LiveRingProps) {
 }
 
 interface LiveHeaderProps {
-  /** Knee flexion now, when the tape and the bend in degrees are both calibrated. */
-  readonly flexion: number | null
-  /** Range of the gauge in degrees. */
-  readonly maxDeg: number
+  /** The smoothed reading to show; null before a tape is paired. */
+  readonly reading: DisplayReading | null
   readonly limitDeg: number | null
-  /** Tape activation now, 0..100, shown when there is no flexion in degrees. */
-  readonly pct: number
+  /** The tape's own contraction threshold, marked on the gauge for the activation reading. */
   readonly threshold: number
   readonly bending: boolean
 }
 
+const LABEL: Readonly<Record<ReadingKind, string>> = { deg: copy.field.flexionLabel, reach: copy.field.reachLabel, activation: copy.field.activationLabel }
+
 /** Back, the live tag, the title, the gauge and its two chips. White on the photo. */
-export function LiveHeader({ flexion, maxDeg, limitDeg, pct, threshold, bending }: LiveHeaderProps) {
+export function LiveHeader({ reading, limitDeg, threshold, bending }: LiveHeaderProps) {
   const tape = useTape()
   const connected = isConnected(tape.phase)
   const paired = tape.source !== null
   const tag = !paired ? copy.tape.notPaired : connected ? (tape.source === 'demo' ? copy.field.liveDemo : copy.field.liveFrom) : copy.tape.phase[tape.phase]
   const dot: ColorToken = !paired ? 'textMuted' : connected ? 'live' : tape.phase === 'reconnecting' ? 'caution' : 'warn'
-  const degrees = flexion !== null
+  const degrees = reading?.kind === 'deg'
+  const value = reading?.value ?? null
+  const scale = reading?.scaleMax ?? 100
   return (
     <View style={{ paddingBottom: space.lg }}>
       <Pressable
@@ -102,12 +104,16 @@ export function LiveHeader({ flexion, maxDeg, limitDeg, pct, threshold, bending 
         {degrees || !paired ? copy.field.flexionTitle : copy.field.activationTitle}
       </Txt>
       <View style={{ alignItems: 'center', marginTop: space.md, gap: space.md }}>
-        {!paired ? (
+        {!paired || !reading ? (
           <LiveRing share={0} value="–" label={copy.tape.notPairedLabel} />
-        ) : degrees ? (
-          <LiveRing share={flexion / maxDeg} {...(limitDeg !== null ? { tickAt: limitDeg / maxDeg } : {})} value={`${Math.round(flexion)}`} unit="°" label={copy.field.flexionLabel} />
         ) : (
-          <LiveRing share={pct / 100} tickAt={threshold / 100} value={`${Math.round(pct)}`} unit="%" label={copy.field.activationLabel} />
+          <LiveRing
+            share={value === null ? 0 : value / scale}
+            {...(degrees && limitDeg !== null ? { tickAt: limitDeg / scale } : reading.kind === 'activation' ? { tickAt: threshold / 100 } : reading.kind === 'reach' ? { tickAt: 100 / scale } : {})}
+            value={value === null ? '–' : `${Math.round(value)}`}
+            unit={value === null ? '' : degrees ? '°' : '%'}
+            label={LABEL[reading.kind]}
+          />
         )}
         {/* The gauge is open at the bottom, so the chips sit up inside the gap as on the deck. */}
         <View style={{ flexDirection: 'row', gap: space.sm, marginTop: -CHIP_LIFT, minHeight: 26, opacity: paired ? 1 : 0 }}>

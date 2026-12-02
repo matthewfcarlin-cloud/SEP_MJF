@@ -13,7 +13,8 @@ import { FieldScreen } from '@/components/field/field-screen'
 import { LiveHeader, LiveTiles } from '@/components/field/live'
 import { FieldCard } from '@/components/field/parts'
 import { CalibrationCard } from '@/components/tape/calibration-card'
-import { LiveTrace } from '@/components/tape/live-gauge'
+import { SmoothTrace } from '@/components/tape/smooth-trace'
+import { useDisplayReading } from '@/tape/use-display-reading'
 import { devMode } from '@/dev/dev-store'
 import { Button } from '@/components/ui/button'
 import { SectionLabel } from '@/components/ui/section-label'
@@ -24,8 +25,6 @@ import { useColors } from '@/theme/use-tokens'
 
 const WINDOW_MS = 10_000
 const DEFAULT_THRESHOLD_PCT = 30
-/** The gauge runs from straight to a full knee flexion. */
-const GAUGE_MAX_DEG = 140
 const LIVE_PHOTO = 440
 const TRACE_HEIGHT = 72
 
@@ -85,6 +84,7 @@ export default function TapeScreen() {
   const tape = useTape()
   const { view, state } = useStore()
   const bend = useLiveBend()
+  const reading = useDisplayReading()
   const dev = devMode.useValue()
   const t = copy.tape
   // Pairing a real tape that has no calibration yet leads straight into calibrating it.
@@ -98,7 +98,7 @@ export default function TapeScreen() {
 
   if (!tape.source) {
     return (
-      <FieldScreen inTabs={false} photoHeight={LIVE_PHOTO} header={<LiveHeader flexion={null} maxDeg={GAUGE_MAX_DEG} limitDeg={null} pct={0} threshold={DEFAULT_THRESHOLD_PCT} bending={false} />}>
+      <FieldScreen inTabs={false} photoHeight={LIVE_PHOTO} header={<LiveHeader reading={null} limitDeg={null} threshold={DEFAULT_THRESHOLD_PCT} bending={false} />}>
         <PairCard onPaired={() => (pairAsked.current = true)} />
         <FieldCard style={{ padding: space.md, gap: space.sm }}>
           <SectionLabel>{t.demoTitle}</SectionLabel>
@@ -120,12 +120,13 @@ export default function TapeScreen() {
   const lastRep = tape.reps[tape.reps.length - 1]
   const calib = tape.lastCalibration
   const limitDeg = view.path?.limits.flexionMaxDeg ?? null
+  const traceReference = reading.kind === 'deg' ? (limitDeg ?? undefined) : reading.kind === 'reach' ? 100 : threshold
 
   return (
     <FieldScreen
       inTabs={false}
       photoHeight={LIVE_PHOTO}
-      header={<LiveHeader flexion={bend} maxDeg={GAUGE_MAX_DEG} limitDeg={limitDeg} pct={pct} threshold={threshold} bending={contracting} />}>
+      header={<LiveHeader reading={reading} limitDeg={limitDeg} threshold={threshold} bending={contracting} />}>
       {tape.latest && !tape.latest.sensorOk ? (
         <FieldCard style={{ padding: space.md, borderWidth: 1, borderColor: colors.warn }}>
           <Txt color="warn">{t.noContact}</Txt>
@@ -138,7 +139,7 @@ export default function TapeScreen() {
 
       <FieldCard style={{ paddingVertical: 14, paddingHorizontal: space.md, gap: space.sm }}>
         <SectionLabel>{t.traceTitle}</SectionLabel>
-        <LiveTrace buffer={tape.buffer} threshold={threshold} windowMs={WINDOW_MS} height={TRACE_HEIGHT} />
+        <SmoothTrace series={reading.series} scaleMax={reading.scaleMax} windowMs={WINDOW_MS} height={TRACE_HEIGHT} {...(traceReference !== undefined ? { reference: traceReference } : {})} />
         <Txt kind="small" color="textMuted">
           {tape.holdMs !== null ? t.holding((tape.holdMs / 1000).toFixed(1)) : lastRep ? t.lastHold((lastRep.holdMs / 1000).toFixed(1), Math.round(lastRep.peakPermille / 10)) : t.traceHint(threshold)}
         </Txt>

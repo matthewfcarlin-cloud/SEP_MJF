@@ -27,6 +27,9 @@ import { useTape } from '@/tape/use-tape'
 import { radius } from '@/theme/tokens'
 import { useColors } from '@/theme/use-tokens'
 import { CalibrationFineTune } from '@/components/tape/calibration-fine-tune'
+import { KneeFigure } from '@/components/tape/knee-figure'
+import { TapeMeter } from '@/components/tape/tape-meter'
+import type { MeterMark } from '@/components/tape/tape-meter'
 
 type Step = 'intro' | 'straight' | 'bend' | 'bending' | 'fine-tune' | 'done'
 
@@ -59,6 +62,7 @@ function Intro({ onStart }: { readonly onStart: () => void }) {
   }
   return (
     <Card>
+      <KneeFigure angleDeg={0} />
       <Txt color="textSecondary">{c.intro.body}</Txt>
       <Txt kind="small" color="textMuted">
         {c.intro.when}
@@ -121,6 +125,14 @@ export default function CalibrateScreen() {
 
   // Step 2: track the furthest reading from the straight-leg point while the tape samples its max.
   const latestRaw = samples[samples.length - 1]?.raw
+  const liveRaw = latestRaw ?? null
+  const straightMark: readonly MeterMark[] = restRaw !== null ? [{ raw: restRaw, label: c.meter.straight }] : []
+  // Furthest from straight in the last few seconds, for the bar while the tape samples its max.
+  const furthest = step === 'bending' && restRaw !== null && samples.length ? samples.reduce((a, b) => (Math.abs(b.raw - restRaw) > Math.abs(a.raw - restRaw) ? b : a)).raw : null
+  const bendMarks: readonly MeterMark[] = [...straightMark, ...(furthest !== null ? [{ raw: furthest, label: c.meter.furthest }] : [])]
+  // Well under the straight point means step 1 was taken with the knee bent (or the tape moved).
+  const belowStraight = restRaw !== null && liveRaw !== null && liveRaw - restRaw < -MIN_RAW_SPAN
+  const doneMarks: readonly MeterMark[] = [...straightMark, ...(comfortRaw !== null ? [{ raw: comfortRaw, label: c.meter.comfortable }] : [])]
   useEffect(() => {
     if (step !== 'bending' || latestRaw === undefined || restRaw === null) return
     if (peak.current === null || Math.abs(latestRaw - restRaw) > Math.abs(peak.current - restRaw)) peak.current = latestRaw
@@ -159,7 +171,12 @@ export default function CalibrateScreen() {
         <Card>
           <SectionLabel>{c.straight.step}</SectionLabel>
           <Txt kind="heading">{c.straight.title}</Txt>
+          <KneeFigure angleDeg={0} />
           <Txt color="textSecondary">{c.straight.body}</Txt>
+          <TapeMeter raw={liveRaw} marks={[]} title={c.meter.title} />
+          <Txt kind="label" color="textMuted">
+            {c.meter.stillness}
+          </Txt>
           <Bar share={saving ? 1 : stillness(stats, samples.length)} />
           <Txt kind="small" color={!contact || problem ? 'warn' : 'textMuted'}>
             {!contact ? c.straight.noContact : saving ? c.straight.saving : (problem ?? (stats && !stats.steady ? c.straight.moving : ' '))}
@@ -171,8 +188,26 @@ export default function CalibrateScreen() {
         <Card>
           <SectionLabel>{c.bend.step}</SectionLabel>
           <Txt kind="heading">{c.bend.title}</Txt>
+          <KneeFigure demo />
           <Txt color="textSecondary">{c.bend.body}</Txt>
+          <TapeMeter raw={liveRaw} marks={bendMarks} title={c.meter.title} />
           {limit !== null ? <Txt color="warn">{c.bend.limit(limit)}</Txt> : null}
+          {belowStraight && step === 'bend' ? (
+            <>
+              <Txt kind="small" color="warn">
+                {c.bend.belowStraight}
+              </Txt>
+              <Button
+                label={c.bend.redoStraight}
+                variant="secondary"
+                onPress={() => {
+                  setRestRaw(null)
+                  setProblem(null)
+                  setStep('straight')
+                }}
+              />
+            </>
+          ) : null}
           {step === 'bending' ? <Txt color="textMuted">{c.bend.listening}</Txt> : <Button label={problem ? c.bend.retry : c.bend.go} onPress={() => void startBend()} />}
           {problem ? (
             <Txt kind="small" color="warn">
@@ -187,6 +222,8 @@ export default function CalibrateScreen() {
       {step === 'done' ? (
         <Card>
           <Txt kind="heading">{c.done.title}</Txt>
+          {live.source ? <KneeFigure angleDeg={live.angleDeg} /> : null}
+          <TapeMeter raw={liveRaw} marks={doneMarks} title={c.meter.title} />
           {live.source ? (
             <>
               <Txt color="textSecondary">{c.done.body}</Txt>

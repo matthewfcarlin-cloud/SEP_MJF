@@ -10,6 +10,7 @@ import { accuracyStats, steadyWindow } from '@reco/core'
 import type { AccuracyTrial } from '@reco/core'
 
 import { CurveCard, LiveReadout, StatsCard, exportFailed } from '@/components/dev/bench-cards'
+import { HowItWorks, TapeNow } from '@/components/dev/bench-visual'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Chip, ChipRow } from '@/components/ui/chip'
@@ -92,6 +93,8 @@ export default function DevAccuracyScreen() {
         </Card>
       ) : null}
 
+      <HowItWorks />
+      <TapeNow live={live} />
       <LiveReadout live={live} sdRaw={rawStats?.sd ?? null} />
 
       <Card>

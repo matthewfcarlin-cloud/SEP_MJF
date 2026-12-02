@@ -932,6 +932,7 @@ export const copy = {
     activationTitle: 'Tape reading',
     flexionLabel: 'Flexion',
     activationLabel: 'Of your max',
+    reachLabel: 'Of comfortable bend',
     limit: (deg: number) => `Limit ${deg}°`,
     repsNow: (n: number) => (n > 0 ? `${n} this session` : 'Today'),
     load: 'Load',

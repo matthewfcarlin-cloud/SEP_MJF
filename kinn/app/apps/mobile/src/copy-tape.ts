@@ -34,6 +34,8 @@ export const calibrateCopy = {
     go: 'Start',
     listening: 'Bend gently now, then straighten…',
     tooSmall: 'The tape barely changed as you bent. Press it down firmly over the front of the knee and try again.',
+    belowStraight: 'The tape reads below your straight point, so the leg may not have been straight in step 1.',
+    redoStraight: 'Redo step 1',
     retry: 'Try again',
   },
   fineTune: {
@@ -51,6 +53,14 @@ export const calibrateCopy = {
     noCurve: 'Degrees show once the tape’s reference curve is installed. Until then, Live shows the tape reading as a percentage.',
     nowLabel: 'Knee flexion now',
     finish: 'Done',
+  },
+  meter: {
+    title: 'What the tape reads',
+    straight: 'Straight',
+    comfortable: 'Bend',
+    furthest: 'Furthest',
+    hint: 'The dot moves as the knee bends.',
+    stillness: 'Keeping still',
   },
   live: {
     cardTitle: 'Calibrate your tape',
@@ -74,7 +84,18 @@ export const devCopy = {
   test: {
     title: 'Accuracy test',
     eyebrow: 'Developer',
-    steps: '1. Record readings at known angles (0° first). 2. Fit and install the reference curve. 3. Record a fresh set, ideally on another tape or person, to measure accuracy.',
+    steps: 'Teach the app what the tape reads at known angles, then measure how close it gets.',
+    howTitle: 'How this works',
+    how: [
+      'Put a tape on a hinge jig or a healthy knee, not someone recovering.',
+      'Calibrate the straight point: leg or jig straight and still.',
+      'Set the knee to an angle with a goniometer, tap that angle below, hold still, and press Record. Start at 0°, then go up in steps (15°, 30°, 45°…). Two or three repeats at each angle help.',
+      'Press Fit from these trials, check the points, then Install. From then on the app reads degrees from that curve.',
+      'To test it, put a tape on again (or on another person), calibrate, clear the trials and record a new set. The Error card shows how far off the readings are.',
+    ],
+    nowTitle: 'What the tape reads now',
+    noDegrees: 'No degrees yet: install a curve, then calibrate.',
+    rawCaption: (raw: number) => `Raw ${raw}`,
     needTape: 'Pair a tape or start the demo tape to test.',
     needZero: 'Calibrate the straight-leg point first so degrees can be read.',
     calibrate: 'Calibrate',
