@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { dayKey, deriveToday, nextPathRecord } from '@reco/core'
-import type { BendAlert, Doing, PhoneSync, EffusionGrade, EveningWord, GuidanceLevel, Intensity, JournalEntry, ManualActivity, PathMeasurement, PlanExercise, Profile, RomDay, SampleChoice, Settled, Swelling, TodayView } from '@reco/core'
+import type { BendAlert, Doing, PatientCalibration, PhoneSync, EffusionGrade, EveningWord, GuidanceLevel, Intensity, JournalEntry, ManualActivity, PathMeasurement, PlanExercise, Profile, RomDay, SampleChoice, Settled, Swelling, TodayView } from '@reco/core'
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { AppState as NativeAppState, Platform } from 'react-native'
 import type { ReactNode } from 'react'
@@ -75,6 +75,7 @@ export interface Store {
   readonly setSample: (choice: SampleChoice) => void
   /** The bend, in degrees, the person held at the tape's max calibration. undefined clears it. */
   readonly setBendMaxDeg: (maxDeg: number | undefined) => void
+  readonly setTapeCalibration: (calibration: PatientCalibration | undefined) => void
   readonly addBendAlert: (alert: BendAlert) => void
   /** Sharing with a PT: who is signed in, if anyone. The record syncs only while this is set. */
   readonly sync: PhoneSync | undefined
@@ -269,6 +270,7 @@ export function StoreProvider({ children }: { readonly children: ReactNode }) {
       addPathMeasurements: (entries) => dispatch({ type: 'addPathMeasurements', measurements: entries.map((e) => ({ ...e, date: today })) }),
       setPathOverrides: (overrides) => dispatch({ type: 'setPathOverrides', overrides }),
       setSample: (choice) => dispatch({ type: 'setSample', today, choice }),
+      setTapeCalibration: (calibration) => dispatch({ type: 'setTapeCalibration', calibration }),
       setBendMaxDeg: (maxDeg) => dispatch({ type: 'setBendCalibration', calibration: maxDeg === undefined ? undefined : { maxDeg, date: today } }),
       addBendAlert: (alert) => dispatch({ type: 'addBendAlert', alert }),
       sync: root.real.sync,

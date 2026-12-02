@@ -1,20 +1,20 @@
-// Pair a RECO tape (Web Bluetooth in the browser build; the phone offers the simulated tape
-// until native Bluetooth lands) and show the live signal. The session lives in TapeProvider,
-// so it keeps streaming on Today after this sheet closes.
+// Pair a RECO tape (native Bluetooth on the phone, Web Bluetooth in the browser build) and show
+// the live signal. The session lives in TapeProvider, so it keeps streaming on Today after this
+// screen closes. A newly paired tape with no calibration goes straight to calibration.
 import { router } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { RESULT_NAME } from '@reco/core'
 
 import { copy } from '@/copy'
-import { tapeBendCopy } from '@/copy-path'
-import { Field } from '@/components/ui/field'
 import { useStore } from '@/store/provider'
 import { useLiveBend } from '@/tape/bend-watch'
 import { FieldScreen } from '@/components/field/field-screen'
 import { LiveHeader, LiveTiles } from '@/components/field/live'
 import { FieldCard } from '@/components/field/parts'
+import { CalibrationCard } from '@/components/tape/calibration-card'
 import { LiveTrace } from '@/components/tape/live-gauge'
+import { devMode } from '@/dev/dev-store'
 import { Button } from '@/components/ui/button'
 import { SectionLabel } from '@/components/ui/section-label'
 import { Txt } from '@/components/ui/txt'
@@ -24,50 +24,10 @@ import { useColors } from '@/theme/use-tokens'
 
 const WINDOW_MS = 10_000
 const DEFAULT_THRESHOLD_PCT = 30
-const MIN_MAX_DEG = 30
-const MAX_MAX_DEG = 150
 /** The gauge runs from straight to a full knee flexion. */
 const GAUGE_MAX_DEG = 140
 const LIVE_PHOTO = 440
 const TRACE_HEIGHT = 72
-
-/** What the max calibration means in degrees. With it, every reading becomes a bend and the limit can be watched. */
-function BendSetup() {
-  const { state, setBendMaxDeg } = useStore()
-  const saved = state.data.bendCalibration?.maxDeg
-  const [text, setText] = useState(saved !== undefined ? String(saved) : '')
-  const [invalid, setInvalid] = useState(false)
-  const save = () => {
-    const n = Number(text)
-    const ok = Number.isInteger(n) && n >= MIN_MAX_DEG && n <= MAX_MAX_DEG
-    setInvalid(!ok)
-    if (ok) setBendMaxDeg(n)
-  }
-  return (
-    <FieldCard style={{ padding: space.md, gap: space.sm }}>
-      <SectionLabel>{tapeBendCopy.title}</SectionLabel>
-      <Txt color="textSecondary">{tapeBendCopy.body}</Txt>
-      <Field label={tapeBendCopy.field} value={text} onChangeText={setText} keyboardType="number-pad" maxLength={3} placeholder="80" />
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button label={tapeBendCopy.save} onPress={save} style={{ flex: 1 }} />
-        {saved !== undefined ? (
-          <Button
-            label={tapeBendCopy.clear}
-            variant="ghost"
-            onPress={() => {
-              setText('')
-              setBendMaxDeg(undefined)
-            }}
-            style={{ flex: 1 }}
-          />
-        ) : null}
-      </View>
-      <Txt kind="small" color={invalid ? 'warn' : 'textMuted'}>
-        {invalid ? tapeBendCopy.invalid : saved !== undefined ? tapeBendCopy.saved(saved) : ''}
-      </Txt>
-    </FieldCard>
-  )
-}
 
 function Stat({ label, value, foot }: { readonly label: string; readonly value: string; readonly foot?: string }) {
   return (
@@ -86,7 +46,7 @@ function Stat({ label, value, foot }: { readonly label: string; readonly value: 
 }
 
 /** The one thing to do before there is a live graph: pair the tape. Scanning takes a few seconds. */
-function PairCard() {
+function PairCard({ onPaired }: { readonly onPaired: () => void }) {
   const tape = useTape()
   const t = copy.tape
   const [pairing, setPairing] = useState(false)
@@ -95,6 +55,7 @@ function PairCard() {
     setPairing(true)
     tape.clearError()
     try {
+      onPaired()
       await tape.connectTape()
     } finally {
       setPairing(false)
@@ -122,14 +83,23 @@ function PairCard() {
 export default function TapeScreen() {
   const colors = useColors()
   const tape = useTape()
-  const { view } = useStore()
+  const { view, state } = useStore()
   const bend = useLiveBend()
+  const dev = devMode.useValue()
   const t = copy.tape
+  // Pairing a real tape that has no calibration yet leads straight into calibrating it.
+  const pairAsked = useRef(false)
+  const uncalibrated = state.tapeCalibration === undefined
+  useEffect(() => {
+    if (!pairAsked.current || tape.source !== 'ble' || !uncalibrated) return
+    pairAsked.current = false
+    router.push('/calibrate')
+  }, [tape.source, uncalibrated])
 
   if (!tape.source) {
     return (
       <FieldScreen inTabs={false} photoHeight={LIVE_PHOTO} header={<LiveHeader flexion={null} maxDeg={GAUGE_MAX_DEG} limitDeg={null} pct={0} threshold={DEFAULT_THRESHOLD_PCT} bending={false} />}>
-        <PairCard />
+        <PairCard onPaired={() => (pairAsked.current = true)} />
         <FieldCard style={{ padding: space.md, gap: space.sm }}>
           <SectionLabel>{t.demoTitle}</SectionLabel>
           <Txt color="textSecondary">{t.demoBody}</Txt>
@@ -162,6 +132,8 @@ export default function TapeScreen() {
         </FieldCard>
       ) : null}
 
+      <CalibrationCard />
+
       <LiveTiles />
 
       <FieldCard style={{ paddingVertical: 14, paddingHorizontal: space.md, gap: space.sm }}>
@@ -172,6 +144,7 @@ export default function TapeScreen() {
         </Txt>
       </FieldCard>
 
+      {dev ? (
       <FieldCard style={{ padding: space.md, gap: space.sm }}>
         <SectionLabel>{copy.field.signalTitle}</SectionLabel>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
@@ -182,7 +155,9 @@ export default function TapeScreen() {
         </View>
         <Button label={t.resetReps} variant="ghost" onPress={tape.resetReps} />
       </FieldCard>
+      ) : null}
 
+      {dev ? (
       <FieldCard style={{ padding: space.md, gap: space.sm }}>
         <SectionLabel>{t.calibrateTitle}</SectionLabel>
         <Txt color="textSecondary">{t.calibrateBody}</Txt>
@@ -199,8 +174,7 @@ export default function TapeScreen() {
           </Txt>
         ) : null}
       </FieldCard>
-
-      <BendSetup />
+      ) : null}
 
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button label={tape.busy === 'identify' ? t.blinking : t.blink} variant="secondary" disabled={!connected || tape.busy !== null} onPress={() => void tape.identify()} style={{ flex: 1 }} />

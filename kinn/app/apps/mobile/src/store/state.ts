@@ -2,6 +2,7 @@ import type {
   ActivityLog,
   BendAlert,
   BendCalibration,
+  PatientCalibration,
   Dataset,
   Doing,
   EffusionGrade,
@@ -46,6 +47,11 @@ export interface AppState {
   readonly sample?: SampleChoice
   /** Real mode only, and only once the person has turned on sharing: who is signed in and the last revision sent. */
   readonly sync?: PhoneSync
+  /**
+   * The straight-leg calibration for the tape being worn. Kept on this phone, not in the record:
+   * it belongs to one application of one tape and is redone with each new tape.
+   */
+  readonly tapeCalibration?: PatientCalibration
 }
 
 /** PT overrides on the path. A field set to undefined goes back to the protocol default. */
@@ -73,6 +79,7 @@ export type Action =
   | { type: 'setPathOverrides'; overrides: PathOverrides }
   | { type: 'addPathMeasurements'; measurements: readonly PathMeasurement[] }
   | { type: 'setBendCalibration'; calibration: BendCalibration | undefined }
+  | { type: 'setTapeCalibration'; calibration: PatientCalibration | undefined }
   | { type: 'addBendAlert'; alert: BendAlert }
   | { type: 'completeOnboarding'; profile: Profile; notifications: NotificationMode; consentAt: number; rom?: RomDay; exercises?: readonly PlanExercise[] }
   | { type: 'updateProfile'; patch: Partial<Profile> }
@@ -256,6 +263,10 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'setBendCalibration': {
       const { bendCalibration: _old, ...rest } = state.data
       return { ...state, data: action.calibration ? { ...rest, bendCalibration: action.calibration } : rest }
+    }
+    case 'setTapeCalibration': {
+      const { tapeCalibration: _old, ...rest } = state
+      return action.calibration ? { ...rest, tapeCalibration: action.calibration } : rest
     }
     case 'addBendAlert':
       return withData(state, { bendAlerts: [...(state.data.bendAlerts ?? []), action.alert] })

@@ -52,7 +52,8 @@ export interface TapeSession {
   readonly connectTape: () => Promise<void>
   readonly startDemo: () => Promise<void>
   readonly disconnect: () => Promise<void>
-  readonly calibrate: (kind: 'rest' | 'max') => Promise<void>
+  /** Runs the tape's own rest or max calibration; null when there is no tape or it errored. */
+  readonly calibrate: (kind: 'rest' | 'max') => Promise<CalibrationOutcome | null>
   readonly identify: () => Promise<void>
   readonly resetReps: () => void
   readonly clearError: () => void
@@ -203,14 +204,17 @@ function useTapeSession(): TapeSession {
     setPhase('disconnected')
   }, [teardown])
 
-  const calibrate = useCallback(async (kind: 'rest' | 'max') => {
+  const calibrate = useCallback(async (kind: 'rest' | 'max'): Promise<CalibrationOutcome | null> => {
     const c = clientRef.current
-    if (!c) return
+    if (!c) return null
     setBusy(kind)
     try {
-      setLastCalibration(await c.calibrate(kind))
+      const outcome = await c.calibrate(kind)
+      setLastCalibration(outcome)
+      return outcome
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Calibration failed.')
+      return null
     } finally {
       setBusy(null)
     }

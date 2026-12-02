@@ -6,6 +6,7 @@
 import { containsBannedWord, findBannedWords } from '../../src/copy/banned'
 import { copy } from '../../../../apps/mobile/src/copy'
 import { fromPtCopy, pathCopy, sampleMenuCopy, selfTestCopy, strokeCopy } from '../../../../apps/mobile/src/copy-path'
+import { calibrateCopy, devCopy } from '../../../../apps/mobile/src/copy-tape'
 
 const SAMPLE_ARGS: Record<number, unknown[]> = {
   0: [],
@@ -46,6 +47,13 @@ describe('mobile copy', () => {
 
   test('path, self-test and PT sheet copy contains no banned words, and never clears anyone', () => {
     const all = [...strings({ pathCopy, selfTestCopy, fromPtCopy, sampleMenuCopy, strokeCopy }, 'path')]
+    const offenders = all.filter(([, s]) => containsBannedWord(s) || /\b(safe|cleared?|clears|re-?injur\w*|at risk|allowed)\b/i.test(s)).map(([p, s]) => `${p}: "${s}"`)
+    expect(offenders).toEqual([])
+    expect(all.length).toBeGreaterThan(40)
+  })
+
+  test('tape calibration and accuracy-test copy contains no banned words, and never clears anyone', () => {
+    const all = [...strings({ calibrateCopy, devCopy }, 'tape')]
     const offenders = all.filter(([, s]) => containsBannedWord(s) || /\b(safe|cleared?|clears|re-?injur\w*|at risk|allowed)\b/i.test(s)).map(([p, s]) => `${p}: "${s}"`)
     expect(offenders).toEqual([])
     expect(all.length).toBeGreaterThan(40)

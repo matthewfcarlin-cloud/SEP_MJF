@@ -5,6 +5,7 @@ import { Platform, View } from 'react-native'
 import { DISCLAIMER, localDateKey } from '@reco/core'
 import Constants from 'expo-constants'
 
+import { DeveloperCard, VersionLine } from '@/components/settings/developer'
 import { SampleMenu } from '@/components/settings/sample-menu'
 import { ChoiceCard, FieldEditor } from '@/components/setup/parts'
 import type { Draft, DraftField } from '@/components/setup/parts'
@@ -148,12 +149,12 @@ export default function SettingsScreen() {
         {isReal ? <ListRow title={copy.settingsFlow.delete} sub={copy.settingsFlow.deleteSub} onPress={() => router.push('/delete')} /> : null}
       </Card>
 
+      <DeveloperCard />
+
       <Txt kind="small" color="textMuted">
         {DISCLAIMER}
       </Txt>
-      <Txt kind="small" color="textMuted" style={{ textAlign: 'center' }}>
-        {copy.settingsFlow.version(Constants.expoConfig?.version ?? '')}
-      </Txt>
+      <VersionLine label={copy.settingsFlow.version(Constants.expoConfig?.version ?? '')} />
     </Screen>
   )
 }
